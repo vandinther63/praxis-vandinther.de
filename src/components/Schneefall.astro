@@ -1,0 +1,167 @@
+---
+// Dezenter Schneefall zur Weihnachtszeit.
+// Läuft automatisch vom 1. Dezember bis 6. Januar — kein Ein- oder Ausschalten nötig.
+// Rücksichtnahme: Wer in den Systemeinstellungen "Bewegung reduzieren" aktiviert hat,
+// sieht keine Animation (wichtig u. a. bei Schwindel- und Migräneneigung).
+---
+
+<canvas id="schneefall" aria-hidden="true"></canvas>
+
+<style>
+  #schneefall {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none; /* blockiert keine Klicks */
+    z-index: 40;          /* unter der Navigation (z-50) */
+    display: none;        /* wird nur in der Weihnachtszeit eingeblendet */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #schneefall { display: none !important; }
+  }
+</style>
+
+<script>
+  (function () {
+    const canvas = document.getElementById('schneefall') as HTMLCanvasElement | null;
+    if (!canvas) return;
+
+    // Zeitfenster: 1. Dezember bis 6. Januar
+    const heute = new Date();
+    const monat = heute.getMonth(); // 0 = Januar, 11 = Dezember
+    const tag = heute.getDate();
+    const istWeihnachtszeit = monat === 11 || (monat === 0 && tag <= 6);
+    // Vorschau außerhalb der Saison: Seite mit ?schnee=1 aufrufen.
+    // Mit ?schnee=voll startet die Schneedecke bereits aufgebaut (nur zum Ansehen).
+    const param = new URLSearchParams(location.search);
+    const testModus = param.has('schnee');
+    const sofortVoll = param.get('schnee') === 'voll';
+    if (!istWeihnachtszeit && !testModus) return;
+
+    // Bewegung reduzieren? Dann gar nicht erst starten.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.style.display = 'block';
+
+    let breite = 0, hoehe = 0, flocken: Flocke[] = [];
+    type Flocke = { x: number; y: number; r: number; tempo: number; drift: number; phase: number; deckkraft: number };
+
+    // Schneedecke am unteren Rand: je Spalte eine Höhe, die mit jeder
+    // ankommenden Flocke ein wenig wächst — gedeckelt, damit nichts verdeckt wird.
+    const SPALTE_PX = 14;   // Auflösung der Decke
+    const MAX_HOEHE = 20;   // so hoch darf das Häufchen höchstens werden
+    const ZUWACHS = 4;      // wie viel eine einzelne Flocke beiträgt
+    let decke: Float32Array = new Float32Array(0);
+
+    const neueFlocke = (zufaelligeHoehe = true): Flocke => ({
+      x: Math.random() * breite,
+      y: zufaelligeHoehe ? Math.random() * hoehe : -10,
+      r: 1 + Math.random() * 2.4,          // 1–3,4 px
+      tempo: 0.25 + Math.random() * 0.55,  // langsames Rieseln
+      drift: 0.25 + Math.random() * 0.5,   // seitliches Pendeln
+      phase: Math.random() * Math.PI * 2,
+      deckkraft: 0.35 + Math.random() * 0.4,
+    });
+
+    function anpassen() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      breite = window.innerWidth;
+      hoehe = window.innerHeight;
+      canvas!.width = breite * dpr;
+      canvas!.height = hoehe * dpr;
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Anzahl an die Bildschirmbreite koppeln — auf dem Handy deutlich weniger
+      const anzahl = Math.round(Math.min(70, Math.max(18, breite / 22)));
+      flocken = Array.from({ length: anzahl }, () => neueFlocke());
+
+      // Decke auf die neue Breite umlegen; bisherige Höhen möglichst erhalten
+      const spalten = Math.ceil(breite / SPALTE_PX) + 1;
+      const alt = decke;
+      decke = new Float32Array(spalten);
+      for (let i = 0; i < spalten; i++) {
+        decke[i] = sofortVoll ? MAX_HOEHE * (0.55 + 0.45 * Math.random())
+                              : (alt.length ? alt[Math.min(i, alt.length - 1)] : 0);
+      }
+    }
+
+    /** Glättet die Decke leicht, damit keine spitzen Zacken entstehen. */
+    function deckeGlaetten() {
+      for (let i = 1; i < decke.length - 1; i++) {
+        const mittel = (decke[i - 1] + decke[i] + decke[i + 1]) / 3;
+        decke[i] += (mittel - decke[i]) * 0.25;
+      }
+    }
+
+    function deckeZeichnen() {
+      if (!decke.length) return;
+      ctx!.beginPath();
+      ctx!.moveTo(0, hoehe);
+      for (let i = 0; i < decke.length; i++) ctx!.lineTo(i * SPALTE_PX, hoehe - decke[i]);
+      ctx!.lineTo(breite, hoehe);
+      ctx!.closePath();
+      // Zarter Schatten nach oben, damit die Kante auch auf hellem Grund sichtbar ist
+      ctx!.shadowColor = 'rgba(90,105,130,0.5)';
+      ctx!.shadowBlur = 6;
+      ctx!.shadowOffsetY = -2;
+      ctx!.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx!.fill();
+      ctx!.shadowBlur = 0;
+      ctx!.shadowOffsetY = 0;
+    }
+
+    let laeuft = true;
+    function zeichnen() {
+      if (!laeuft) return;
+      ctx!.clearRect(0, 0, breite, hoehe);
+      for (const f of flocken) {
+        f.y += f.tempo;
+        f.phase += 0.008;
+        f.x += Math.sin(f.phase) * f.drift;
+        if (f.x < -10) f.x = breite + 10;
+        if (f.x > breite + 10) f.x = -10;
+
+        // Landet die Flocke auf der Schneedecke? Dann wächst diese ein wenig.
+        const spalte = Math.max(0, Math.min(decke.length - 1, Math.round(f.x / SPALTE_PX)));
+        if (f.y + f.r >= hoehe - decke[spalte]) {
+          decke[spalte] = Math.min(MAX_HOEHE, decke[spalte] + ZUWACHS);
+          deckeGlaetten();
+          Object.assign(f, neueFlocke(false));
+          continue;
+        }
+
+        ctx!.beginPath();
+        ctx!.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        // Weiß mit zartem Rand — dadurch auch auf hellem Hintergrund erkennbar
+        ctx!.fillStyle = `rgba(255,255,255,${f.deckkraft})`;
+        ctx!.shadowColor = 'rgba(100,110,130,0.45)';
+        ctx!.shadowBlur = 2.5;
+        ctx!.fill();
+      }
+      ctx!.shadowBlur = 0;
+      deckeZeichnen();
+      requestAnimationFrame(zeichnen);
+    }
+
+    // Im Hintergrundtab pausieren — schont Akku und Prozessor
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        laeuft = false;
+      } else if (!laeuft) {
+        laeuft = true;
+        requestAnimationFrame(zeichnen);
+      }
+    });
+
+    let timer: number;
+    window.addEventListener('resize', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(anpassen, 150);
+    });
+
+    anpassen();
+    requestAnimationFrame(zeichnen);
+  })();
+</script>
