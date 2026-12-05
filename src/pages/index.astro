@@ -6,6 +6,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 // Einträge, deren Enddatum vorbei ist, werden im Browser automatisch ausgeblendet;
 // angezeigt werden immer nur die nächsten 3.
 import { betriebsferien } from '../data/betriebsferien';
+import { alt as zeitenAlt, neu as zeitenNeu, UMSTELLUNG } from '../data/sprechzeiten';
 
 // Vertretende Praxen — Stammdaten je Praxis nur EINMAL pflegen.
 // Ändert sich eine Telefonnummer, genügt die Korrektur an dieser einen Stelle.
@@ -375,9 +376,15 @@ const notfallvertretungen = [
             <span class="live-label text-xs font-medium" style="color:#999;">Aktuell geschlossen</span>
           </div>
           <p class="text-xs font-semibold tracking-widest uppercase text-[#86868B] mb-4">Termin-Sprechstunde</p>
-          <div class="space-y-1">
-            <div class="flex justify-between gap-4 text-base text-[#1D1D1F]"><span>Mo–Fr</span><span class="tabular-nums">08:30–10:00 Uhr</span></div>
-            <div class="flex justify-between gap-4 text-base text-[#1D1D1F]"><span>Mo, Di, Do</span><span class="tabular-nums">16:00–17:00 Uhr</span></div>
+          <div class="space-y-1 zeiten-alt">
+            {zeitenAlt.termin.zeilen.map(z => (
+              <div class="flex justify-between gap-4 text-base text-[#1D1D1F]"><span>{z.tage}</span><span class="tabular-nums">{z.zeit}</span></div>
+            ))}
+          </div>
+          <div class="space-y-1 zeiten-neu hidden">
+            {zeitenNeu.termin.zeilen.map(z => (
+              <div class="flex justify-between gap-4 text-base text-[#1D1D1F]"><span>{z.tage}</span><span class="tabular-nums">{z.zeit}</span></div>
+            ))}
           </div>
           <a
             href="https://www.doctolib.de/allgemeinarzt/krefeld/frank-van-dinther"
@@ -396,9 +403,15 @@ const notfallvertretungen = [
             <span class="live-label text-xs font-medium" style="color:#999;">Aktuell geschlossen</span>
           </div>
           <p class="text-xs font-semibold tracking-widest uppercase text-[#86868B] mb-4">Freie Sprechstunde</p>
-          <div class="space-y-1">
-            <div class="flex justify-between gap-4 text-base text-[#1D1D1F]"><span>Mo–Fr</span><span class="tabular-nums">10:00–11:00 Uhr</span></div>
-            <div class="flex justify-between gap-4 text-base text-[#1D1D1F]"><span>Mo, Di, Do</span><span class="tabular-nums">17:00–18:00 Uhr</span></div>
+          <div class="space-y-1 zeiten-alt">
+            {zeitenAlt.frei.zeilen.map(z => (
+              <div class="flex justify-between gap-4 text-base text-[#1D1D1F]"><span>{z.tage}</span><span class="tabular-nums">{z.zeit}</span></div>
+            ))}
+          </div>
+          <div class="space-y-1 zeiten-neu hidden">
+            {zeitenNeu.frei.zeilen.map(z => (
+              <div class="flex justify-between gap-4 text-base text-[#1D1D1F]"><span>{z.tage}</span><span class="tabular-nums">{z.zeit}</span></div>
+            ))}
           </div>
         </div>
 
@@ -457,23 +470,29 @@ const notfallvertretungen = [
     </div>
   </section>
 
-  <script define:vars={{ ferienDaten: betriebsferien }}>
+  <script define:vars={{ ferienDaten: betriebsferien, zeitenAlt, zeitenNeu, UMSTELLUNG }}>
   (function(){
     const now = new Date();
     const day = now.getDay(); // 0=So, 1=Mo, ..., 5=Fr, 6=Sa
     const mins = now.getHours() * 60 + now.getMinutes();
-    const isWeekday = day >= 1 && day <= 5;
-    const isMoDiDo = [1, 2, 4].includes(day);
 
-    // Betriebsferien haben Vorrang vor den regulären Sprechzeiten
     const p = (n) => String(n).padStart(2, '0');
     const heute = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+
+    // Ab dem Stichtag gelten die neuen Sprechzeiten — Umschaltung ohne Zutun
+    const neueZeiten = heute >= UMSTELLUNG;
+    const zeiten = neueZeiten ? zeitenNeu : zeitenAlt;
+    document.querySelectorAll('.zeiten-alt').forEach(el => el.classList.toggle('hidden', neueZeiten));
+    document.querySelectorAll('.zeiten-neu').forEach(el => el.classList.toggle('hidden', !neueZeiten));
+
+    // Betriebsferien haben Vorrang vor den regulären Sprechzeiten
     const ferien = ferienDaten.find(f => heute >= f.start && heute <= f.end);
 
+    const offen = (s) => s.fenster.some(f => f.tage.includes(day) && mins >= f.von && mins < f.bis);
     const status = {
-      termin: isWeekday && (mins >= 510 && mins < 600 || isMoDiDo && mins >= 960 && mins < 1020),
-      offen:  isWeekday && (mins >= 600 && mins < 660 || isMoDiDo && mins >= 1020 && mins < 1080),
-      infekt: day >= 1 && day <= 4 && mins >= 660 && mins < 720,
+      termin: offen(zeiten.termin),
+      offen:  offen(zeiten.frei),
+      infekt: offen(zeiten.infekt),
     };
     document.querySelectorAll('.hours-card').forEach((card, i) => {
       const key = ['termin','offen','infekt'][i];

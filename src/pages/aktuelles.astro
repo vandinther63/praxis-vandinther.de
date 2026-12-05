@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { alt as zeitenAlt, neu as zeitenNeu, UMSTELLUNG } from '../data/sprechzeiten';
 ---
 
 <BaseLayout title="Öffnungszeiten & Aktuelles" description="Sprechzeiten, Betriebsferien und aktuelle Hinweise der Praxis van Dinther in Krefeld.">
@@ -15,13 +16,29 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
       <div class="bg-[#F5F5F7] rounded-2xl p-8">
         <p class="text-xs font-semibold tracking-widest uppercase text-[#86868B] mb-4">Termin-Sprechstunde</p>
-        <p class="text-base text-[#1D1D1F] leading-relaxed">Mo–Fr: 08:30–10:00 Uhr</p>
-        <p class="text-base text-[#1D1D1F] leading-relaxed">Mo, Di, Do: 16:00–17:00 Uhr</p>
+        <div class="zeiten-alt">
+          {zeitenAlt.termin.zeilen.map(z => (
+            <p class="text-base text-[#1D1D1F] leading-relaxed">{z.tage}: {z.zeit}</p>
+          ))}
+        </div>
+        <div class="zeiten-neu hidden">
+          {zeitenNeu.termin.zeilen.map(z => (
+            <p class="text-base text-[#1D1D1F] leading-relaxed">{z.tage}: {z.zeit}</p>
+          ))}
+        </div>
       </div>
       <div class="bg-[#F5F5F7] rounded-2xl p-8">
         <p class="text-xs font-semibold tracking-widest uppercase text-[#86868B] mb-4">Ohne Termin</p>
-        <p class="text-base text-[#1D1D1F] leading-relaxed">Mo–Fr: 10:00–11:00 Uhr</p>
-        <p class="text-base text-[#1D1D1F] leading-relaxed">Mo, Di, Do: 17:00–18:00 Uhr</p>
+        <div class="zeiten-alt">
+          {zeitenAlt.frei.zeilen.map(z => (
+            <p class="text-base text-[#1D1D1F] leading-relaxed">{z.tage}: {z.zeit}</p>
+          ))}
+        </div>
+        <div class="zeiten-neu hidden">
+          {zeitenNeu.frei.zeilen.map(z => (
+            <p class="text-base text-[#1D1D1F] leading-relaxed">{z.tage}: {z.zeit}</p>
+          ))}
+        </div>
       </div>
       <div class="bg-[#FFF9EB] border border-[#F59E0B] rounded-2xl p-8">
         <p class="text-xs font-semibold tracking-widest uppercase text-[#92400E] mb-4">Infekt-Sprechstunde</p>
@@ -71,5 +88,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
     </div>
   </section>
+
+  <script define:vars={{ UMSTELLUNG }}>
+    // Ab dem Stichtag die neuen Sprechzeiten zeigen
+    (function () {
+      const n = new Date();
+      const p = (x) => String(x).padStart(2, '0');
+      const heute = `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`;
+      const neueZeiten = heute >= UMSTELLUNG;
+      document.querySelectorAll('.zeiten-alt').forEach(el => el.classList.toggle('hidden', neueZeiten));
+      document.querySelectorAll('.zeiten-neu').forEach(el => el.classList.toggle('hidden', !neueZeiten));
+    })();
+  </script>
 
 </BaseLayout>

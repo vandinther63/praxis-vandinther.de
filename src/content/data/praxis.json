@@ -18,29 +18,6 @@
     ],
     "haltestelle": "Neukirchener Straße"
   },
-  "sprechzeiten": {
-    "terminSprechstunde": {
-      "label": "Termin-Sprechstunde",
-      "zeiten": [
-        "Mo–Fr: 08:30–10:00 Uhr",
-        "Mo, Di, Do: 16:00–17:00 Uhr"
-      ]
-    },
-    "ohneTermin": {
-      "label": "Sprechstunde ohne Termin",
-      "zeiten": [
-        "Mo–Fr: 10:00–11:00 Uhr",
-        "Mo, Di, Do: 17:00–18:00 Uhr"
-      ]
-    },
-    "infekt": {
-      "label": "Atemwegsinfekt-Sprechstunde",
-      "zeiten": [
-        "Mo–Do: 11:00–12:00 Uhr"
-      ],
-      "hinweis": "Nur mit FFP2-Maske. Kein Termin erforderlich."
-    }
-  },
   "betriebsferien2026": [
     {
       "datum": "05. Juni 2026",
@@ -58,5 +35,6 @@
   "notfall": {
     "bereitschaftsdienst": "116 117",
     "notarzt": "112"
-  }
+  },
+  "_hinweis": "Sprechzeiten werden zentral in src/data/sprechzeiten.ts gepflegt, Betriebsferien in src/data/betriebsferien.ts."
 }
