@@ -51,9 +51,10 @@
 
     // Schneedecke am unteren Rand: je Spalte eine Höhe, die mit jeder
     // ankommenden Flocke ein wenig wächst — gedeckelt, damit nichts verdeckt wird.
-    const SPALTE_PX = 14;   // Auflösung der Decke
-    const MAX_HOEHE = 20;   // so hoch darf das Häufchen höchstens werden
-    const ZUWACHS = 4;      // wie viel eine einzelne Flocke beiträgt
+    const SPALTE_PX = 14;    // Auflösung der Decke
+    const MAX_HOEHE = 26;    // so hoch darf das Häufchen höchstens werden
+    const ZUWACHS = 15;      // wie viel eine einzelne Flocke beiträgt
+    const START_ANTEIL = 0.35; // beim Laden liegt bereits etwas Schnee
     let decke: Float32Array = new Float32Array(0);
 
     const neueFlocke = (zufaelligeHoehe = true): Flocke => ({
@@ -82,9 +83,13 @@
       const alt = decke;
       decke = new Float32Array(spalten);
       for (let i = 0; i < spalten; i++) {
-        decke[i] = sofortVoll ? MAX_HOEHE * (0.55 + 0.45 * Math.random())
-                              : (alt.length ? alt[Math.min(i, alt.length - 1)] : 0);
+        decke[i] = sofortVoll
+          ? MAX_HOEHE * (0.55 + 0.45 * Math.random())
+          : (alt.length ? alt[Math.min(i, alt.length - 1)]
+                        : MAX_HOEHE * START_ANTEIL * (0.7 + 0.6 * Math.random()));
       }
+      // Startschicht mehrfach glätten, damit keine spitzen Zacken entstehen
+      for (let n = 0; n < 6; n++) deckeGlaetten();
     }
 
     /** Glättet die Decke leicht, damit keine spitzen Zacken entstehen. */
