@@ -20,8 +20,7 @@ const kollegen = {
 // Einträge erscheinen 14 Tage vor Beginn und verschwinden nach dem Enddatum.
 // Abgelaufene Einsätze können hier entfernt werden; die Stammdaten oben bleiben erhalten.
 const notfallvertretungen = [
-  { wer: 'ridderskamp',    zeitraum: 'In dringenden Fällen · 02.–06. November 2026', start: '2026-11-02', end: '2026-11-06' },
-  { wer: 'dannenbergHogh', zeitraum: 'In dringenden Fällen · 02.–06. November 2026', start: '2026-11-02', end: '2026-11-06' },
+  { wer: 'ridderskamp', zeitraum: 'In dringenden Fällen · 28.–31. Dezember 2026', start: '2026-12-28', end: '2026-12-31' },
 ].map(e => ({ ...kollegen[e.wer], ...e }));
 ---
 
