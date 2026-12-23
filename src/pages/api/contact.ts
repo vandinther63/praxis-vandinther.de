@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { aktuelleSchliesszeit, ersterTagDanach } from '../../data/betriebsferien';
+import { aktuelleSchliesszeit, anstehendeSchliesszeit, ersterTagDanach } from '../../data/betriebsferien';
 
 export const prerender = false;
 
@@ -160,16 +160,22 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     // Eingangsbestätigung — Fehler hier dürfen die Anfrage nicht scheitern lassen,
     // die Nachricht an die Praxis ist zu diesem Zeitpunkt bereits zugestellt.
     const ferien = aktuelleSchliesszeit();
+    const anstehend = anstehendeSchliesszeit();
     const bestaetigungSenden =
-      email && (BESTAETIGUNG === 'immer' || (BESTAETIGUNG === 'nur-urlaub' && ferien));
+      email && (BESTAETIGUNG === 'immer' || (BESTAETIGUNG === 'nur-urlaub' && (ferien || anstehend)));
 
     if (bestaetigungSenden) {
+      const kasten = (inhalt: string) =>
+        `<p style="background:#FFF9EB;border:1px solid #F59E0B;border-radius:12px;padding:16px;color:#92400E">${inhalt}</p>`;
+
       const urlaubsHinweis = ferien
-        ? `<p style="background:#FFF9EB;border:1px solid #F59E0B;border-radius:12px;padding:16px;color:#92400E">
-             <strong>Hinweis: Unsere Praxis ist zurzeit geschlossen.</strong><br />
-             Betriebsferien: ${esc(ferien.display)}.<br />
-             Wir bearbeiten Ihre Nachricht ab dem ${esc(ersterTagDanach(ferien.end))}.
-           </p>`
+        ? kasten(`<strong>Hinweis: Unsere Praxis ist zurzeit geschlossen.</strong><br />
+                  Betriebsferien: ${esc(ferien.display)}.<br />
+                  Wir bearbeiten Ihre Nachricht ab dem ${esc(ersterTagDanach(ferien.end))}.`)
+        : anstehend
+        ? kasten(`<strong>Hinweis: Unsere Praxis ist über die Feiertage geschlossen.</strong><br />
+                  Betriebsferien: ${esc(anstehend.display)}.<br />
+                  Wir bearbeiten Ihre Nachricht ab dem ${esc(ersterTagDanach(anstehend.end))}.`)
         : '<p>Wir melden uns in der Regel innerhalb von ein bis zwei Werktagen bei Ihnen.</p>';
 
       try {
@@ -182,6 +188,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
             replyTo: { email: 'info@praxis-vandinther.de', name: 'Praxis van Dinther' },
             subject: ferien
               ? 'Ihre Nachricht ist eingegangen — wir sind derzeit im Urlaub'
+              : anstehend
+              ? 'Ihre Nachricht ist eingegangen — wir sind über die Feiertage geschlossen'
               : 'Ihre Nachricht ist bei uns eingegangen',
             htmlContent: `
               <div style="font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1D1D1F;max-width:560px">
