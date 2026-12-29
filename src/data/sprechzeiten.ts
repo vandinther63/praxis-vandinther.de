@@ -7,7 +7,10 @@
 // Eine neue Änderung später: `neu` nach `alt` kopieren, `neu` anpassen,
 // UMSTELLUNG auf das neue Datum setzen.
 
-export const UMSTELLUNG = '2027-01-01'; // ab diesem Tag gilt `neu`
+// Vorgezogen auf den 29.12.2026: Die neuen Zeiten gelten offiziell ab dem
+// 01.01.2027, werden aber schon jetzt angezeigt — die Praxis ist bis zum
+// 03.01. ohnehin geschlossen, der erste Sprechtag danach ist der 04.01.2027.
+export const UMSTELLUNG = '2026-12-29'; // ab diesem Tag gilt `neu`
 
 /** Zeile für die Anzeige: Wochentage + Uhrzeit. */
 export type Zeile = { tage: string; zeit: string };
